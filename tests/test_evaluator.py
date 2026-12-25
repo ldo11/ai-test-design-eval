@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from ai_test_eval.evaluator import evaluate_candidates, load_candidates, load_spec
+from ai_test_eval.models import CandidateTestCase
 from ai_test_eval.reporter import render_html_report, write_json_report
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -70,3 +71,41 @@ def test_html_and_json_reports_are_deterministic(tmp_path: Path) -> None:
     p1 = write_json_report(r1, tmp_path / "r1.json")
     p2 = write_json_report(r2, tmp_path / "r2.json")
     assert p1.read_text(encoding="utf-8") == p2.read_text(encoding="utf-8")
+
+
+def test_bva_tag_without_boundary_evidence_is_penalized_even_with_nonempty_inputs() -> None:
+    spec = load_spec(SPEC_PATH)
+    fake_bva = CandidateTestCase(
+        id="TC-BVA-FAKE",
+        req_ids=("REQ-001",),
+        title="Submit standard mid-range claim",
+        technique="BVA",
+        preconditions="Authenticated.",
+        steps=("POST /api/claims with amount 250",),
+        inputs={"amount": 250},
+        expected_oracle="Returns HTTP 201 with status 'Pending'.",
+        endpoint="POST /api/claims",
+        expected_status=201,
+    )
+    report = evaluate_candidates(spec, (fake_bva,), candidate_set="fake-bva")
+    istqb_dim = next(d for d in report.dimensions if d.name == "istqb_techniques")
+    assert any("tagged BVA without concrete boundary" in f for f in istqb_dim.findings)
+
+
+def test_free_text_hallucinated_route_in_steps_is_flagged() -> None:
+    spec = load_spec(SPEC_PATH)
+    inline_hallucinated = CandidateTestCase(
+        id="TC-INLINE-HALLUC",
+        req_ids=("REQ-001",),
+        title="Invoke undocumented internal endpoint in step text",
+        technique="EP",
+        preconditions="Authenticated.",
+        steps=("Call /api/internal/magic-settle directly",),
+        inputs={},
+        expected_oracle="Returns HTTP 200 with status 'Approved'.",
+        endpoint=None,
+        expected_status=200,
+    )
+    report = evaluate_candidates(spec, (inline_hallucinated,), candidate_set="inline-halluc")
+    assert any("/api/internal/magic-settle" in h for h in report.hallucinations)
+    assert report.passed is False

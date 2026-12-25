@@ -41,6 +41,7 @@ CONCRETE_ORACLE_PATTERNS = (
 )
 
 BVA_EVIDENCE_RE = re.compile(r"\b(min|max|boundary|edge|limit|zero|negative|empty|overflow|exact|off-by-one|0|-1|length)\b", re.I)
+INLINE_API_PATH_RE = re.compile(r"(/api/[A-Za-z0-9_/{}-]+)")
 STOPWORDS = frozenset({"the", "a", "an", "and", "or", "to", "of", "for", "with", "in", "on", "when", "is", "are", "be", "that", "should"})
 
 
@@ -190,7 +191,7 @@ def evaluate_candidates(
             continue
         if canon == "BVA":
             combined = f"{tc.title} {' '.join(tc.steps)} {json.dumps(tc.inputs)}"
-            if not BVA_EVIDENCE_RE.search(combined) and not tc.inputs:
+            if not BVA_EVIDENCE_RE.search(combined):
                 weak_bva_count += 1
                 istqb_findings.append(f"{tc.id}: tagged BVA without concrete boundary inputs or wording")
                 continue
@@ -219,9 +220,19 @@ def evaluate_candidates(
 
     # 4) Hallucinated Assertion / Grounding Detection
     hallucinations: list[str] = []
+    allowed_paths = {
+        re.sub(r"\{[^}]+\}", "{param}", ep.split()[-1])
+        for ep in spec.allowed_endpoints
+    }
     for tc in candidates:
         if tc.endpoint and spec.allowed_endpoints and tc.endpoint not in spec.allowed_endpoints:
             hallucinations.append(f"{tc.id}: hallucinated endpoint '{tc.endpoint}'")
+        elif not tc.endpoint and allowed_paths:
+            free_text = f"{' '.join(tc.steps)} {tc.expected_oracle}"
+            for raw_path in INLINE_API_PATH_RE.findall(free_text):
+                norm_path = re.sub(r"\{[^}]+\}", "{param}", raw_path.rstrip(".,;)"))
+                if norm_path not in allowed_paths:
+                    hallucinations.append(f"{tc.id}: hallucinated inline route '{raw_path.rstrip('.,;)')}'")
         if tc.expected_status is not None and spec.allowed_status_codes and tc.expected_status not in spec.allowed_status_codes:
             hallucinations.append(f"{tc.id}: unexpected/invalid HTTP status {tc.expected_status}")
         for fld in tc.referenced_fields:

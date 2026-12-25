@@ -26,15 +26,15 @@ AI assistants draft test cases quickly, but raw LLM output frequently contains:
 
 ```mermaid
 flowchart LR
-  SPEC["Requirement &amp; Contract Spec<br/>(REQs · endpoints · fields · states)"] --> EVAL["Rubric Evaluator<br/>(src/ai_test_eval/evaluator.py)"]
-  CAND["Candidate LLM Test Cases<br/>(offline fixture or env-only adapter)"] --> EVAL
+  SPEC["Requirement & Contract Spec (REQs · endpoints · fields · states)"] --> EVAL["Rubric Evaluator (src/ai_test_eval/evaluator.py)"]
+  CAND["Candidate LLM Test Cases (offline fixture or env-only adapter)"] --> EVAL
   EVAL --> D1["Coverage (25%)"]
   EVAL --> D2["ISTQB EP/BVA/DT/ST (25%)"]
   EVAL --> D3["Duplicates (15%)"]
   EVAL --> D4["Hallucinations (20%)"]
   EVAL --> D5["Oracle Quality (15%)"]
-  D1 & D2 & D3 & D4 & D5 --> REP["JSON Scorecard &amp;<br/>Zero-CDN HTML Report"]
-  REP --> GATE["CI Gate<br/>(exit 0 pass · exit 2 fail)"]
+  D1 & D2 & D3 & D4 & D5 --> REP["JSON Scorecard & Zero-CDN HTML Report"]
+  REP --> GATE["CI Gate (exit 0 pass · exit 2 fail)"]
 ```
 
 ### Architectural Decision Records (ADRs)
@@ -77,7 +77,7 @@ Open `eval-reports/strong/evaluation-report.html` or `eval-reports/flawed/evalua
 
 - **Strong Golden Suite (`datasets/golden/candidates_strong.json`):** 5 reviewed cases covering `REQ-001`–`REQ-004` across `EP`, `BVA`, `DT`, and `ST` → **0 hallucinations, 0 duplicates, 0 orphans, Grade A (`exit 0`)**.
 - **Flawed LLM Draft (`datasets/golden/candidates_flawed_llm.json`):** 3 cases deliberately exhibiting duplicate phrasing, unknown `REQ-999`, 3 orphan requirements, 4 hallucinations (endpoint `/api/v2/auto-approve-ai`, status `299`, field `magicScore`, state `AutoApprovedByLLM`), and vague oracles → **Grade F (`exit 2`)**.
-- **Tests (`tests/`):** 12 pytest tests covering rubric scoring, empty input, invalid thresholds, HTML/JSON determinism, CLI exit codes (`0`/`1`/`2`), and env-only adapter guardrails.
+- **Tests (`tests/`):** 14 pytest tests covering rubric scoring, BVA boundary-evidence enforcement, inline route hallucination checks, empty input, invalid thresholds, HTML/JSON determinism, CLI exit codes (`0`/`1`/`2`), and env-only adapter guardrails.
 
 ---
 
