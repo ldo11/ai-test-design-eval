@@ -1,0 +1,75 @@
+{
+  "name": "golden-strong-reviewed-suite",
+  "test_cases": [
+    {
+      "id": "TC-001",
+      "req_ids": ["REQ-001"],
+      "title": "Accept valid claim submission within standard equivalence class",
+      "technique": "EP",
+      "preconditions": "Reviewer authenticated with active policy.",
+      "steps": ["Send POST /api/claims with valid claimant, Medical category, and amount 250.00"],
+      "inputs": { "claimant": "Synthetic Member A", "category": "Medical", "amount": 250.0 },
+      "endpoint": "POST /api/claims",
+      "expected_status": 201,
+      "referenced_fields": ["claimant", "category", "amount", "status"],
+      "referenced_states": ["Pending"],
+      "expected_oracle": "Returns HTTP 201 with status 'Pending' and amount 250.00."
+    },
+    {
+      "id": "TC-002",
+      "req_ids": ["REQ-001"],
+      "title": "Reject zero and negative amount at lower boundary",
+      "technique": "BVA",
+      "preconditions": "Reviewer authenticated.",
+      "steps": ["Send POST /api/claims with amount 0 and verify rejection", "Repeat with amount -0.01"],
+      "inputs": { "claimant": "Synthetic Member B", "category": "Dental", "amount": 0 },
+      "endpoint": "POST /api/claims",
+      "expected_status": 400,
+      "referenced_fields": ["amount", "error"],
+      "referenced_states": [],
+      "expected_oracle": "Returns HTTP 400 with error message stating amount must be greater than 0."
+    },
+    {
+      "id": "TC-003",
+      "req_ids": ["REQ-002"],
+      "title": "Deny claim when policy is inactive despite complete receipt",
+      "technique": "DT",
+      "preconditions": "Decision table row: policyActive=false, hasReceipt=true.",
+      "steps": ["Send POST /api/claims with policyActive=false and hasReceipt=true"],
+      "inputs": { "policyActive": false, "hasReceipt": true, "amount": 120.0 },
+      "endpoint": "POST /api/claims",
+      "expected_status": 422,
+      "referenced_fields": ["policyActive", "hasReceipt", "error"],
+      "referenced_states": [],
+      "expected_oracle": "Returns HTTP 422 with error message 'Policy must be active'."
+    },
+    {
+      "id": "TC-004",
+      "req_ids": ["REQ-003"],
+      "title": "Reject invalid state transition from Approved to Rejected",
+      "technique": "ST",
+      "preconditions": "Claim exists in state Approved.",
+      "steps": ["Send PATCH /api/claims/{id} with status 'Rejected'"],
+      "inputs": { "status": "Rejected" },
+      "endpoint": "PATCH /api/claims/{id}",
+      "expected_status": 409,
+      "referenced_fields": ["status", "error"],
+      "referenced_states": ["Approved", "Rejected"],
+      "expected_oracle": "Returns HTTP 409 and preserves status 'Approved' without side effects."
+    },
+    {
+      "id": "TC-005",
+      "req_ids": ["REQ-004"],
+      "title": "Block unauthenticated GET request to claims queue",
+      "technique": "EP",
+      "preconditions": "No bearer token provided.",
+      "steps": ["Send GET /api/claims without Authorization header"],
+      "inputs": {},
+      "endpoint": "GET /api/claims",
+      "expected_status": 401,
+      "referenced_fields": ["error"],
+      "referenced_states": [],
+      "expected_oracle": "Returns HTTP 401 with JSON error message 'Authentication required'."
+    }
+  ]
+}

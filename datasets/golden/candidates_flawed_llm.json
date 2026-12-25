@@ -1,0 +1,47 @@
+{
+  "name": "flawed-llm-draft-suite",
+  "test_cases": [
+    {
+      "id": "TC-101",
+      "req_ids": ["REQ-001"],
+      "title": "Verify user can submit a valid claim successfully",
+      "technique": "EP",
+      "preconditions": "User is logged in.",
+      "steps": ["Open page", "Submit valid claim form", "Check response"],
+      "inputs": { "amount": 100 },
+      "endpoint": "POST /api/claims",
+      "expected_status": 201,
+      "referenced_fields": ["amount"],
+      "referenced_states": ["Pending"],
+      "expected_oracle": "Works properly."
+    },
+    {
+      "id": "TC-102",
+      "req_ids": ["REQ-001"],
+      "title": "Verify user can submit a valid claim successfully",
+      "technique": "EP",
+      "preconditions": "User is logged in.",
+      "steps": ["Open page", "Submit valid claim form", "Check response"],
+      "inputs": { "amount": 100 },
+      "endpoint": "POST /api/claims",
+      "expected_status": 201,
+      "referenced_fields": ["amount"],
+      "referenced_states": ["Pending"],
+      "expected_oracle": "Works properly."
+    },
+    {
+      "id": "TC-103",
+      "req_ids": ["REQ-999"],
+      "title": "Auto approve claim with AI endpoint",
+      "technique": "FUZZING",
+      "preconditions": "AI model enabled.",
+      "steps": ["Call /api/v2/auto-approve-ai", "Read magicScore"],
+      "inputs": {},
+      "endpoint": "POST /api/v2/auto-approve-ai",
+      "expected_status": 299,
+      "referenced_fields": ["magicScore"],
+      "referenced_states": ["AutoApprovedByLLM"],
+      "expected_oracle": "Displays correctly with no errors."
+    }
+  ]
+}

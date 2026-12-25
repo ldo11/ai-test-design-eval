@@ -1,0 +1,52 @@
+{
+  "project": "claims-and-appointment-portal",
+  "version": "1.0.0",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "title": "Submit synthetic insurance claim with amount boundary validation",
+      "priority": "must",
+      "status": "active",
+      "expected_techniques": ["EP", "BVA"]
+    },
+    {
+      "id": "REQ-002",
+      "title": "Enforce claim eligibility rules based on policy active status and documentation",
+      "priority": "must",
+      "status": "active",
+      "expected_techniques": ["DT"]
+    },
+    {
+      "id": "REQ-003",
+      "title": "Enforce appointment and claim lifecycle state transitions",
+      "priority": "must",
+      "status": "active",
+      "expected_techniques": ["ST"]
+    },
+    {
+      "id": "REQ-004",
+      "title": "Require valid bearer token for protected claim endpoints",
+      "priority": "must",
+      "status": "active",
+      "expected_techniques": ["EP"]
+    }
+  ],
+  "allowed_endpoints": [
+    "POST /api/claims",
+    "GET /api/claims",
+    "PATCH /api/claims/{id}",
+    "POST /api/appointments"
+  ],
+  "allowed_fields": [
+    "claimant",
+    "category",
+    "amount",
+    "policyActive",
+    "hasReceipt",
+    "status",
+    "notes",
+    "error"
+  ],
+  "allowed_status_codes": [200, 201, 400, 401, 403, 404, 409, 422],
+  "allowed_states": ["Pending", "Approved", "Rejected", "Scheduled", "Cancelled"]
+}
